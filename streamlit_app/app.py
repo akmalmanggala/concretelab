@@ -46,10 +46,67 @@ PAGE_CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap');
 
+:root {
+    color-scheme: light;
+    --cl-bg: #e8eaeb;
+    --cl-text: #1a2026;
+    --cl-muted: #5d6872;
+    --cl-surface: #f8f9f9;
+    --cl-border: #cdd2d6;
+    --cl-border-strong: #aeb6bd;
+    --cl-input-bg: #ffffff;
+    --cl-hover: #eef0f2;
+    --cl-popover-bg: #ffffff;
+    --cl-popover-hover: #eef0f2;
+    --cl-btn-bg: #1f2a33;
+    --cl-btn-bg-hover: #2c3b47;
+    --cl-btn-text: #ffffff;
+    --cl-slab-bg: #1f2a33;
+    --cl-slab-border: #1f2a33;
+    --cl-slab-divider: #32414d;
+    --cl-warn: #a86a00;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        --cl-bg: #0e1215;
+        --cl-text: #e8ecef;
+        --cl-muted: #98a4ae;
+        --cl-surface: #161c21;
+        --cl-border: #29323a;
+        --cl-border-strong: #3e4a54;
+        --cl-input-bg: #0b0f12;
+        --cl-hover: #1e262d;
+        --cl-popover-bg: #1a2127;
+        --cl-popover-hover: #26313a;
+        --cl-btn-bg: #f2c230;
+        --cl-btn-bg-hover: #f7d255;
+        --cl-btn-text: #14181b;
+        --cl-slab-bg: #1c252c;
+        --cl-slab-border: #2f3b44;
+        --cl-slab-divider: #2f3b44;
+        --cl-warn: #e0a33a;
+    }
+}
+
 .stApp {
-    background-color: #e8eaeb;
-    color: #1a2026;
+    background-color: var(--cl-bg);
+    color: var(--cl-text);
     font-family: 'Barlow', system-ui, sans-serif;
+}
+
+[data-testid="stHeader"] {
+    background-color: var(--cl-bg);
+    color: var(--cl-text);
+}
+
+[data-testid="stHeader"] :is(button, a, span, p, div, label, svg) {
+    color: var(--cl-text) !important;
+}
+
+[data-testid="stHeader"] button:hover {
+    background-color: var(--cl-hover) !important;
 }
 
 .block-container {
@@ -58,18 +115,28 @@ PAGE_CSS = """
     padding-bottom: 3rem;
 }
 
+[data-testid="stMarkdownContainer"] :where(p, li) {
+    color: var(--cl-text);
+}
+
+[data-testid="stMetricValue"],
+[data-testid="stMetricLabel"],
+[data-testid="stMetricLabel"] p {
+    color: var(--cl-text);
+}
+
 .cl-title {
     font-family: 'Barlow', system-ui, sans-serif;
     font-weight: 700;
     font-size: 2.15rem;
     line-height: 1.15;
     letter-spacing: -0.02em;
-    color: #1a2026;
+    color: var(--cl-text);
     margin: 0 0 1rem 0;
 }
 
 .cl-sub {
-    color: #5d6872;
+    color: var(--cl-muted);
     font-size: 0.95rem;
     margin: 0 0 1.4rem 0;
     max-width: 64ch;
@@ -80,37 +147,162 @@ PAGE_CSS = """
 }
 
 [data-testid="stForm"] {
-    background-color: #f8f9f9;
-    border: 1px solid #cdd2d6;
+    background-color: var(--cl-surface);
+    border: 1px solid var(--cl-border);
     border-radius: 6px;
     padding: 1.25rem;
     margin-top: 0;
 }
 
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] label {
+    color: var(--cl-text);
+}
+
+[data-testid="stNumberInputContainer"],
+[data-testid="stNumberInputContainer"] [data-baseweb="input"],
+[data-testid="stNumberInputContainer"] [data-baseweb="base-input"],
+[data-baseweb="input"],
+[data-baseweb="base-input"],
+[data-baseweb="select"] > div {
+    background-color: var(--cl-input-bg) !important;
+    border-color: var(--cl-border) !important;
+    color: var(--cl-text) !important;
+}
+
+[data-baseweb="input"] input,
+[data-baseweb="base-input"] input,
+[data-testid="stNumberInputContainer"] input,
+[data-baseweb="select"] div {
+    color: var(--cl-text) !important;
+    -webkit-text-fill-color: var(--cl-text) !important;
+}
+
+[data-baseweb="input"] input,
+[data-baseweb="base-input"] input,
+[data-testid="stNumberInputContainer"] input {
+    background-color: transparent !important;
+}
+
+[data-testid="stSelectbox"] [data-baseweb="select"],
+[data-testid="stSelectbox"] [data-baseweb="select"] div,
+[data-testid="stSelectbox"] > div:not([data-testid="stWidgetLabel"]) * {
+    background-color: var(--cl-input-bg) !important;
+    border-radius: 8px;
+}
+
+[data-testid="stSelectbox"] > div:not([data-testid="stWidgetLabel"]),
+[data-testid="stSelectbox"] > div:not([data-testid="stWidgetLabel"]) * {
+    border-color: var(--cl-border) !important;
+}
+
+[data-testid="stSelectbox"] > div:not([data-testid="stWidgetLabel"]) * {
+    color: var(--cl-text) !important;
+    -webkit-text-fill-color: var(--cl-text) !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stSelectbox"] > div:not([data-testid="stWidgetLabel"]) svg {
+    color: var(--cl-muted) !important;
+    fill: var(--cl-muted) !important;
+}
+
+[data-baseweb="select"] input {
+    background-color: transparent !important;
+    color: var(--cl-text) !important;
+    -webkit-text-fill-color: var(--cl-text) !important;
+}
+
+[data-baseweb="select"] svg {
+    fill: var(--cl-muted) !important;
+}
+
+[data-baseweb="popover"] [data-baseweb="menu"],
+[data-baseweb="popover"] ul {
+    background-color: var(--cl-popover-bg);
+    color: var(--cl-text);
+}
+
+[data-baseweb="popover"] li {
+    color: var(--cl-text);
+}
+
+[data-baseweb="popover"] li:hover,
+[data-baseweb="popover"] li[aria-selected="true"] {
+    background-color: var(--cl-popover-hover);
+}
+
+[data-testid="stExpander"],
+[data-testid="stExpander"] details,
+[data-testid="stExpander"] summary {
+    background-color: var(--cl-surface) !important;
+    border-color: var(--cl-border) !important;
+}
+
+[data-testid="stExpander"] *,
+[data-testid="stExpander"] hr {
+    border-color: var(--cl-border) !important;
+}
+
+[data-testid="stExpander"] hr {
+    background-color: var(--cl-border) !important;
+}
+
+[data-testid="stExpander"] summary:hover {
+    background-color: var(--cl-hover) !important;
+}
+
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary p,
+[data-testid="stExpander"] summary span {
+    color: var(--cl-text) !important;
+}
+
+[data-testid="stExpander"] summary svg {
+    color: var(--cl-muted) !important;
+    fill: var(--cl-muted) !important;
+}
+
+.st-key-chart_card {
+    background-color: var(--cl-surface);
+    border: 1px solid var(--cl-border);
+    border-radius: 6px;
+    padding: 1.25rem;
+}
+
 [data-testid="stBaseButton-primaryFormSubmit"] {
-    background-color: #1f2a33;
-    border: 1px solid #1f2a33;
-    color: #ffffff;
+    background-color: var(--cl-btn-bg);
+    border: 1px solid var(--cl-btn-bg);
+    color: var(--cl-btn-text);
     font-weight: 600;
 }
 
+[data-testid="stBaseButton-primaryFormSubmit"] p {
+    color: inherit;
+}
+
 [data-testid="stBaseButton-primaryFormSubmit"]:hover {
-    background-color: #2c3b47;
-    border-color: #2c3b47;
-    color: #ffffff;
+    background-color: var(--cl-btn-bg-hover);
+    border-color: var(--cl-btn-bg-hover);
+    color: var(--cl-btn-text);
 }
 
 [data-testid="stBaseButton-secondaryFormSubmit"] {
     background-color: transparent;
-    border: 1px solid #cdd2d6;
-    color: #5d6872;
+    border: 1px solid var(--cl-border);
+    color: var(--cl-muted);
     font-weight: 500;
 }
 
+[data-testid="stBaseButton-secondaryFormSubmit"] p {
+    color: inherit;
+}
+
 [data-testid="stBaseButton-secondaryFormSubmit"]:hover {
-    background-color: #eef0f2;
-    border-color: #aeb6bd;
-    color: #1a2026;
+    background-color: var(--cl-hover);
+    border-color: var(--cl-border-strong);
+    color: var(--cl-text);
 }
 
 [data-testid="InputInstructions"] {
@@ -126,19 +318,20 @@ PAGE_CSS = """
     font-family: 'Barlow', system-ui, sans-serif;
     font-weight: 700;
     font-size: 1.2rem;
-    color: #1a2026;
+    color: var(--cl-text);
     margin: 0 0 0.75rem 0;
 }
 
 .cl-range-warn {
-    color: #a86a00;
+    color: var(--cl-warn);
     font-size: 0.78rem;
     margin-top: -0.5rem;
     margin-bottom: 0.5rem;
 }
 
 .cl-slab {
-    background-color: #1f2a33;
+    background-color: var(--cl-slab-bg);
+    border: 1px solid var(--cl-slab-border);
     color: #ffffff;
     border-radius: 6px;
     padding: 1.35rem 1.4rem;
@@ -191,7 +384,7 @@ PAGE_CSS = """
     flex-wrap: wrap;
     margin-top: 0.85rem;
     padding-top: 0.75rem;
-    border-top: 1px solid #32414d;
+    border-top: 1px solid var(--cl-slab-divider);
     font-size: 0.85rem;
     color: #b8c2ca;
 }
@@ -202,17 +395,60 @@ PAGE_CSS = """
 }
 
 .cl-card {
-    background-color: #f8f9f9;
-    border: 1px solid #cdd2d6;
+    background-color: var(--cl-surface);
+    border: 1px solid var(--cl-border);
     border-radius: 6px;
     padding: 1.25rem;
 }
 
 .cl-note {
-    color: #5d6872;
+    color: var(--cl-muted);
     font-size: 0.8rem;
     margin-top: 0.65rem;
     margin-bottom: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-testid="stNumberInputContainer"]:focus-within,
+    [data-testid="stNumberInputContainer"] [data-baseweb="input"]:focus-within,
+    [data-baseweb="input"]:focus-within,
+    [data-baseweb="select"] > div:focus-within {
+        border-color: #f2c230 !important;
+        box-shadow: 0 0 0 1px #f2c230;
+    }
+
+    [data-testid="stBaseButton-primaryFormSubmit"] {
+        box-shadow: 0 0 0 1px rgba(242, 194, 48, 0.25), 0 6px 18px rgba(242, 194, 48, 0.12);
+    }
+
+    .cl-slab {
+        border-left: 4px solid #f2c230;
+        padding-left: 1.25rem;
+    }
+
+    .cl-big {
+        color: #f7cf4a;
+    }
+
+    .cl-badge {
+        border: 1px solid transparent;
+    }
+
+    .cl-badge-ok {
+        background-color: rgba(47, 158, 91, 0.16);
+        border-color: rgba(111, 212, 154, 0.45);
+        color: #7fdca7;
+    }
+
+    .cl-badge-bad {
+        background-color: rgba(217, 69, 59, 0.16);
+        border-color: rgba(255, 143, 134, 0.45);
+        color: #ff9d95;
+    }
+
+    .cl-mix-metrics strong {
+        color: #f1f4f6;
+    }
 }
 </style>
 """
@@ -288,7 +524,7 @@ def build_curing_chart(
     x_axis = alt.Axis(labelAngle=0, labelPadding=8, titlePadding=14)
     line = (
         alt.Chart(chart_df)
-        .mark_line(color="#1f2a33", strokeWidth=2.5)
+        .mark_line(color="#6f879b", strokeWidth=2.5)
         .encode(
             x=alt.X("Curing age:N", sort=labels, title="Curing age", axis=x_axis),
             y=alt.Y("Strength (MPa):Q", scale=alt.Scale(domain=[0, y_max]), title="MPa"),
@@ -296,7 +532,7 @@ def build_curing_chart(
     )
     points = (
         alt.Chart(chart_df[chart_df["Selected"] == False])
-        .mark_circle(color="#1f2a33", size=75)
+        .mark_circle(color="#6f879b", size=75)
         .encode(
             x=alt.X("Curing age:N", sort=labels, axis=x_axis),
             y="Strength (MPa):Q",
@@ -308,7 +544,7 @@ def build_curing_chart(
     )
     selected_point = (
         alt.Chart(chart_df[chart_df["Selected"] == True])
-        .mark_circle(color="#f2c230", stroke="#1f2a33", strokeWidth=2.5, size=160)
+        .mark_circle(color="#f2c230", stroke="#6f879b", strokeWidth=2.5, size=160)
         .encode(
             x=alt.X("Curing age:N", sort=labels, axis=x_axis),
             y="Strength (MPa):Q",
@@ -321,17 +557,27 @@ def build_curing_chart(
     target_df = pd.DataFrame({"target": [float(target)], "label": [f"Target {target} MPa"]})
     rule = (
         alt.Chart(target_df)
-        .mark_rule(color="#d9453b", strokeDash=[5, 4], strokeWidth=2)
+        .mark_rule(color="#e0554b", strokeDash=[5, 4], strokeWidth=2)
         .encode(y="target:Q")
     )
     rule_label = (
         alt.Chart(target_df)
-        .mark_text(align="left", baseline="bottom", dx=6, dy=-10, color="#d9453b", fontSize=11, fontWeight="bold")
+        .mark_text(align="left", baseline="bottom", dx=6, dy=-10, color="#e0554b", fontSize=11, fontWeight="bold")
         .encode(x=alt.value(0), y="target:Q", text="label:N")
     )
 
-    return (line + points + selected_point + rule + rule_label).properties(
-        height=270, padding={"top": 12, "bottom": 8}
+    return (
+        (line + points + selected_point + rule + rule_label)
+        .properties(height=270, padding={"top": 12, "bottom": 8})
+        .configure(background="transparent")
+        .configure_view(strokeWidth=0)
+        .configure_axis(
+            labelColor="#7d8b97",
+            titleColor="#7d8b97",
+            gridColor="rgba(125, 139, 151, 0.25)",
+            domainColor="rgba(125, 139, 151, 0.5)",
+            tickColor="rgba(125, 139, 151, 0.5)",
+        )
     )
 
 
@@ -480,7 +726,7 @@ with right_col:
             unsafe_allow_html=True,
         )
 
-        with st.container(border=True):
+        with st.container(key="chart_card"):
             st.markdown('<div class="cl-section-title">Kekuatan tekan beton berdasarkan usia perawatan</div>', unsafe_allow_html=True)
             st.altair_chart(build_curing_chart(curve_values, target_mpa, age, predicted_mpa), use_container_width=True)
             st.markdown(
