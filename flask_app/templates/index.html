@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ConcreteLab — Prediksi kekuatan beton</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="cl-container">
+        <h1 class="cl-title">Prediksi Kekuatan tekan beton</h1>
+
+        {% if toast_message %}
+        <div class="cl-toast" id="toast-banner">✅ {{ toast_message }}</div>
+        {% endif %}
+
+        <div class="cl-grid-main">
+            <section class="cl-card">
+                <form id="mix-form" action="{{ url_for('predict') }}" method="POST">
+                    <div class="cl-section-title">Mix design</div>
+
+                    <div class="cl-form-grid">
+                        {% for key, label, unit, low, high, default in fields %}
+                        {% set val = form_values.get(key, default) %}
+                        <div class="cl-field">
+                            <label for="mix_{{ key }}">{{ label }} ({{ unit }})</label>
+                            <input
+                                id="mix_{{ key }}"
+                                name="{{ key }}"
+                                type="number"
+                                step="{{ '1' if key == 'Age' else '0.01' }}"
+                                value="{{ val }}"
+                                data-low="{{ low }}"
+                                data-high="{{ high }}"
+                                data-default="{{ default }}"
+                                data-golden="{{ golden_sample[key] }}"
+                                required
+                            >
+                            <div
+                                class="cl-range-warn"
+                                id="warn_{{ key }}"
+                                style="display: {% if val is not none and val != '' and (val|float < low or val|float > high) %}block{% else %}none{% endif %};"
+                            >
+                                Diluar batas training ({{ low|int if low == low|int else low }}–{{ high|int if high == high|int else high }}). Prediksi mungkin tidak akurat
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="cl-field cl-target-wrap">
+                        <label for="target_mpa">Target kekuatan pada umur 28 hari (MPa)</label>
+                        <select id="target_mpa" name="target_mpa">
+                            {% for opt in target_options %}
+                            <option value="{{ opt }}" {% if form_values.get('target_mpa', 30)|int == opt %}selected{% endif %}>{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <button type="submit" name="action" value="submit" class="cl-btn cl-btn-primary">Submit</button>
+
+                    <div class="cl-btn-row">
+                        <button type="submit" name="action" value="reset" class="cl-btn cl-btn-secondary" id="btn-reset">Reset</button>
+                        <button type="submit" name="action" value="golden" class="cl-btn cl-btn-secondary" id="btn-golden">Load golden sample</button>
+                    </div>
+                </form>
+            </section>
+
+            <section>
+                {% if error_message %}
+                <div class="cl-error">{{ error_message }}</div>
+                {% endif %}
+
+                {% if output is none %}
+                <div class="cl-slab">
+                    <span class="cl-meta">Isi input lalu submit untuk melihat estimasi.</span>
+                </div>
+                <div class="cl-card">
+                    <div class="cl-section-title">Kekuatan tekan beton berdasarkan usia perawatan</div>
+                    <p class="cl-note">Kurva akan muncul setelah input form diisi dan dilakukan prediksi</p>
+                    <p class="cl-note">Perhitungan merupakan estimasi.</p>
+                </div>
+                {% else %}
+                <div class="cl-slab">
+                    <div class="cl-big">{{ "%.2f"|format(output.predicted_mpa) }}<small>MPa</small></div>
+                    <span class="cl-badge {{ 'cl-badge-ok' if output.meets_target else 'cl-badge-bad' }}">
+                        {{ 'Memenuhi target' if output.meets_target else 'Dibawah target' }} {{ output.target_mpa }} MPa
+                        ({{ "%.2f"|format(output.s28) }} MPa at 28 days)
+                    </span>
+                    <div class="cl-mix-metrics">
+                        <span>rasio air/binder : <strong>{{ "%.2f"|format(output.wb_ratio) if output.wb_ratio is not none else "—" }}</strong></span>
+                        <span>massa total campuran : <strong>{{ "{:,.1f}".format(output.total_mass) }} kg/m³</strong></span>
+                    </div>
+                    {% if output.out_of_range %}
+                    <div class="cl-meta" style="margin-top:0.7rem;">
+                        Input diluar batas training: {{ output.out_of_range | join(", ") }}.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="cl-card">
+                    <div class="cl-section-title">Kekuatan tekan beton berdasarkan usia perawatan</div>
+                    <div class="cl-chart-wrap">
+                        <svg id="curing-chart" viewBox="0 0 540 270" width="100%" height="270" role="img" aria-label="Grafik kekuatan tekan beton berdasarkan usia perawatan"></svg>
+                    </div>
+                    <p class="cl-note">Hasil prediksi bersifat estimasi, dan tidak menggantikan uji laboratorium.</p>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+
+        <details class="cl-expander" {% if compare_open %}open{% endif %}>
+            <summary>Bandingkan dua skenario</summary>
+            <div class="cl-expander-body">
+                <form id="compare-form" action="{{ url_for('compare') }}" method="POST">
+                    {% for key, _, _, _, _, default in fields %}
+                    <input type="hidden" name="{{ key }}" id="cmp_hidden_{{ key }}" value="{{ form_values.get(key, default) }}">
+                    {% endfor %}
+                    <input type="hidden" name="target_mpa" id="cmp_hidden_target_mpa" value="{{ form_values.get('target_mpa', 30) }}">
+
+                    <div class="cl-compare-grid">
+                        <div class="cl-compare-col">
+                            <h4>Skenario A (baseline)</h4>
+                            <div class="cl-field">
+                                <label for="a_cement">Semen A (kg/m³)</label>
+                                <input id="a_cement" name="a_cement" type="number" step="1" value="{{ compare_values.a_cement }}" required>
+                            </div>
+                            <div class="cl-field">
+                                <label for="a_water">Air A (kg/m³)</label>
+                                <input id="a_water" name="a_water" type="number" step="1" value="{{ compare_values.a_water }}" required>
+                            </div>
+                            <div class="cl-field">
+                                <label for="a_age">Umur pengujian A (hari)</label>
+                                <input id="a_age" name="a_age" type="number" step="1" value="{{ compare_values.a_age }}" required>
+                            </div>
+                        </div>
+
+                        <div class="cl-compare-col">
+                            <h4>Skenario B (alternative)</h4>
+                            <div class="cl-field">
+                                <label for="b_cement">Semen B (kg/m³)</label>
+                                <input id="b_cement" name="b_cement" type="number" step="1" value="{{ compare_values.b_cement }}" required>
+                            </div>
+                            <div class="cl-field">
+                                <label for="b_water">Air B (kg/m³)</label>
+                                <input id="b_water" name="b_water" type="number" step="1" value="{{ compare_values.b_water }}" required>
+                            </div>
+                            <div class="cl-field">
+                                <label for="b_age">Umur pengujian B (hari)</label>
+                                <input id="b_age" name="b_age" type="number" step="1" value="{{ compare_values.b_age }}" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="cl-btn cl-btn-secondary">Bandingkan skenario</button>
+                </form>
+
+                {% if compare_error %}
+                <div class="cl-error" style="margin-top: 1rem; margin-bottom: 0;">{{ compare_error }}</div>
+                {% endif %}
+
+                {% if compare_result %}
+                <div class="cl-metrics-row">
+                    <div class="cl-metric-box">
+                        <div class="cl-metric-label">Skenario A</div>
+                        <div class="cl-metric-value">{{ "%.2f"|format(compare_result.prediction_a) }} MPa</div>
+                    </div>
+                    <div class="cl-metric-box">
+                        <div class="cl-metric-label">Skenario B</div>
+                        <div class="cl-metric-value">{{ "%.2f"|format(compare_result.prediction_b) }} MPa</div>
+                    </div>
+                    <div class="cl-metric-box">
+                        <div class="cl-metric-label">Delta (B - A)</div>
+                        <div class="cl-metric-value">{{ "%+.2f"|format(compare_result.delta) }} MPa</div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </details>
+    </main>
+
+    <script>
+        (function () {
+            const mixInputs = document.querySelectorAll('#mix-form input[type="number"]');
+            mixInputs.forEach((input) => {
+                const key = input.name;
+                const low = parseFloat(input.dataset.low);
+                const high = parseFloat(input.dataset.high);
+                const warnEl = document.getElementById('warn_' + key);
+                const hiddenEl = document.getElementById('cmp_hidden_' + key);
+
+                input.addEventListener('input', () => {
+                    const val = parseFloat(input.value);
+                    if (warnEl) {
+                        warnEl.style.display = (!isNaN(val) && (val < low || val > high)) ? 'block' : 'none';
+                    }
+                    if (hiddenEl) {
+                        hiddenEl.value = input.value;
+                    }
+                });
+            });
+
+            const targetSelect = document.getElementById('target_mpa');
+            const hiddenTarget = document.getElementById('cmp_hidden_target_mpa');
+            if (targetSelect && hiddenTarget) {
+                targetSelect.addEventListener('change', () => {
+                    hiddenTarget.value = targetSelect.value;
+                });
+            }
+
+            {% if output is not none %}
+            const points = {{ output.chart_points | tojson }};
+            const targetMpa = {{ output.target_mpa }};
+            const svg = document.getElementById('curing-chart');
+            if (svg && points.length > 0) {
+                const W = 540, H = 270;
+                const pad = { top: 20, right: 20, bottom: 42, left: 48 };
+                const plotW = W - pad.left - pad.right;
+                const plotH = H - pad.top - pad.bottom;
+
+                const maxVal = Math.max(...points.map(p => p.mpa), targetMpa);
+                const yMax = Math.ceil((maxVal * 1.15) / 10) * 10 || 10;
+
+                const xPos = (i) => pad.left + (points.length === 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);
+                const yPos = (v) => pad.top + plotH - (v / yMax) * plotH;
+
+                const ns = 'http://www.w3.org/2000/svg';
+                const el = (tag, attrs, text) => {
+                    const node = document.createElementNS(ns, tag);
+                    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+                    if (text !== undefined) node.textContent = text;
+                    return node;
+                };
+
+                // Y grid & ticks
+                const steps = 5;
+                for (let i = 0; i <= steps; i++) {
+                    const val = (yMax / steps) * i;
+                    const y = yPos(val);
+                    svg.appendChild(el('line', { x1: pad.left, y1: y, x2: W - pad.right, y2: y, stroke: '#e1e5e8', 'stroke-width': 1 }));
+                    svg.appendChild(el('text', { x: pad.left - 8, y: y + 4, 'text-anchor': 'end', fill: '#5d6872', 'font-size': 11 }, Math.round(val)));
+                }
+
+                // Y axis label
+                svg.appendChild(el('text', {
+                    x: 14, y: pad.top + plotH / 2,
+                    transform: `rotate(-90 14 ${pad.top + plotH / 2})`,
+                    'text-anchor': 'middle', fill: '#1a2026', 'font-size': 12, 'font-weight': 600
+                }, 'MPa'));
+
+                // X axis label
+                svg.appendChild(el('text', {
+                    x: pad.left + plotW / 2, y: H - 6,
+                    'text-anchor': 'middle', fill: '#1a2026', 'font-size': 12, 'font-weight': 600
+                }, 'Curing age'));
+
+                // Target dashed line
+                const ty = yPos(targetMpa);
+                svg.appendChild(el('line', {
+                    x1: pad.left, y1: ty, x2: W - pad.right, y2: ty,
+                    stroke: '#d9453b', 'stroke-width': 2, 'stroke-dasharray': '5,4'
+                }));
+                svg.appendChild(el('text', {
+                    x: pad.left + 6, y: ty - 6,
+                    fill: '#d9453b', 'font-size': 11, 'font-weight': 700
+                }, `Target ${targetMpa} MPa`));
+
+                // Line path
+                const d = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i)} ${yPos(p.mpa)}`).join(' ');
+                svg.appendChild(el('path', { d, fill: 'none', stroke: '#1f2a33', 'stroke-width': 2.5 }));
+
+                // Points & X labels
+                points.forEach((p, i) => {
+                    const cx = xPos(i), cy = yPos(p.mpa);
+                    svg.appendChild(el('text', {
+                        x: cx, y: pad.top + plotH + 18,
+                        'text-anchor': 'middle', fill: '#5d6872', 'font-size': 11
+                    }, p.label));
+
+                    const circle = el('circle', {
+                        cx, cy,
+                        r: p.selected ? 7 : 4.5,
+                        fill: p.selected ? '#f2c230' : '#1f2a33',
+                        stroke: '#1f2a33',
+                        'stroke-width': p.selected ? 2.5 : 0
+                    });
+                    circle.appendChild(el('title', {}, `${p.label}: ${p.mpa.toFixed(2)} MPa`));
+                    svg.appendChild(circle);
+                });
+            }
+            {% endif %}
+        })();
+    </script>
+</body>
+</html>
